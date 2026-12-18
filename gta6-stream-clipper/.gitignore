@@ -13,7 +13,9 @@ downloads/
 *.part
 *.wav
 
-# Neural Models
+# Neural Models & Binaries
+bin/
+models/
 models/*.bin
 models/*.onnx
 

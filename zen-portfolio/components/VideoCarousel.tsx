@@ -12,18 +12,12 @@ import {
 } from "lucide-react";
 import { videos, categoryColors, type VideoCategory } from "@/lib/videoData";
 
-const SLIDE_DURATION = 35; // seconds before auto-advance
-
 export function VideoCarousel() {
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [isMuted, setIsMuted] = React.useState(true);
-  const [progress, setProgress] = React.useState(0);
   const [direction, setDirection] = React.useState<1 | -1>(1);
 
   const videoRef = React.useRef<HTMLVideoElement>(null);
-  const autoAdvanceRef = React.useRef<ReturnType<typeof setTimeout>>();
-  const progressRef = React.useRef<ReturnType<typeof setInterval>>();
-  const startTimeRef = React.useRef<number>(Date.now());
 
   const goTo = React.useCallback(
     (index: number, dir: 1 | -1) => {
@@ -38,24 +32,6 @@ export function VideoCarousel() {
 
   const goNext = React.useCallback(() => goTo(activeIndex + 1, 1), [activeIndex, goTo]);
   const goPrev = React.useCallback(() => goTo(activeIndex - 1, -1), [activeIndex, goTo]);
-
-  // Auto-advance timer
-  React.useEffect(() => {
-    clearTimeout(autoAdvanceRef.current);
-    autoAdvanceRef.current = setTimeout(goNext, SLIDE_DURATION * 1000);
-    return () => clearTimeout(autoAdvanceRef.current);
-  }, [activeIndex, goNext]);
-
-  // Progress bar
-  React.useEffect(() => {
-    clearInterval(progressRef.current);
-    startTimeRef.current = Date.now();
-    progressRef.current = setInterval(() => {
-      const elapsed = (Date.now() - startTimeRef.current) / 1000;
-      setProgress(Math.min((elapsed / SLIDE_DURATION) * 100, 100));
-    }, 80);
-    return () => clearInterval(progressRef.current);
-  }, [activeIndex]);
 
   // Sync mute to video element
   React.useEffect(() => {
@@ -153,31 +129,6 @@ export function VideoCarousel() {
 
           {/* ── Video cards ──────────────────────────────────── */}
           <div className="flex items-center gap-3 md:gap-4">
-            {/* Left peek card */}
-            <motion.div
-              key={`prev-${prevIndex}`}
-              className="hidden lg:block relative w-40 xl:w-48 rounded-2xl overflow-hidden cursor-pointer shrink-0"
-              style={{ aspectRatio: "9/16" }}
-              onClick={goPrev}
-              whileHover={{ scale: 1.03 }}
-              transition={{ type: "spring", stiffness: 300, damping: 25 }}
-            >
-              <div className="absolute inset-0 bg-black/50 z-10 hover:bg-black/30 transition-colors" />
-              <video
-                src={`/videos/${videos[prevIndex].id}.mp4`}
-                muted
-                loop
-                playsInline
-                className="w-full h-full object-cover"
-              />
-              {/* Category badge */}
-              <div className="absolute top-3 left-3 z-20">
-                <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border backdrop-blur-sm ${categoryColors[videos[prevIndex].category as VideoCategory]}`}>
-                  {videos[prevIndex].category}
-                </span>
-              </div>
-            </motion.div>
-
             {/* ── Active Card ───────────────────────────────── */}
             <div className="relative flex flex-col items-center">
               <AnimatePresence mode="wait" custom={direction}>
@@ -242,41 +193,9 @@ export function VideoCarousel() {
                       </div>
                     </div>
                   )}
-
-                  {/* Progress bar */}
-                  <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/10 z-30">
-                    <div
-                      className="h-full bg-primary transition-none rounded-full"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
                 </motion.div>
               </AnimatePresence>
             </div>
-
-            {/* Right peek card */}
-            <motion.div
-              key={`next-${nextIndex}`}
-              className="hidden lg:block relative w-40 xl:w-48 rounded-2xl overflow-hidden cursor-pointer shrink-0"
-              style={{ aspectRatio: "9/16" }}
-              onClick={goNext}
-              whileHover={{ scale: 1.03 }}
-              transition={{ type: "spring", stiffness: 300, damping: 25 }}
-            >
-              <div className="absolute inset-0 bg-black/50 z-10 hover:bg-black/30 transition-colors" />
-              <video
-                src={`/videos/${videos[nextIndex].id}.mp4`}
-                muted
-                loop
-                playsInline
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute top-3 left-3 z-20">
-                <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border backdrop-blur-sm ${categoryColors[videos[nextIndex].category as VideoCategory]}`}>
-                  {videos[nextIndex].category}
-                </span>
-              </div>
-            </motion.div>
           </div>
 
           {/* Next arrow */}

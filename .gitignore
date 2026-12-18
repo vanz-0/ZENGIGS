@@ -32,4 +32,13 @@ Thumbs.db
 token.json
 credentials.json
 service_account.json
+cookies.txt
 OllamaSetup.exe
+
+# Video outputs & heavy binaries
+output/
+.hermes/
+gta6-stream-clipper/bin/
+gta6-stream-clipper/models/
+*.exe
+*.mov

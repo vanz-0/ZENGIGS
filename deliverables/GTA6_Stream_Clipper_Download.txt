@@ -1,0 +1,53 @@
+========================================================
+  GTA 6 STREAM CLIPPER — YOUR DOWNLOAD IS READY
+========================================================
+
+Thank you for your purchase! Here's everything you need.
+
+--------------------------------------------------------
+GITHUB REPO (your product):
+https://github.com/vanz-0/gta6-stream-clipper.git
+--------------------------------------------------------
+
+QUICK SETUP — 3 OPTIONS:
+
+OPTION 1: Use an AI IDE (Easiest)
+  Open Antigravity, Claude Code, Cursor, ChatGPT Codex,
+  or Windsurf, then type:
+  "Clone this repo and set it up: https://github.com/vanz-0/gta6-stream-clipper.git"
+  The AI handles everything automatically.
+
+OPTION 2: Manual Setup (5 min)
+  1. git clone https://github.com/vanz-0/gta6-stream-clipper.git
+  2. cd gta6-stream-clipper
+  3. python setup.py
+
+OPTION 3: YouTube Tutorial (Coming Soon)
+  Check the GitHub repo README for the latest link.
+
+--------------------------------------------------------
+YOUR FIRST CLIP (run this after setup):
+--------------------------------------------------------
+
+  python clipper.py --url "YOUR_YOUTUBE_OR_TWITCH_URL" --ss 120 --dur 30 --hook "YOUR HOOK TEXT!!"
+
+  Example:
+  python clipper.py --url "https://youtube.com/watch?v=VIDEO_ID" --ss 3200 --dur 28 --hook "FIRST TIME IN GTA 6!!"
+
+--------------------------------------------------------
+WHAT GETS GENERATED PER CLIP:
+  - output/clip_name.mp4     (1080x1920 vertical Short)
+  - output/clip_name.jpg     (cover thumbnail)
+  - output/clip_name.txt     (ready-to-post caption + hashtags)
+  - output/clip_name.json    (timestamps + metadata)
+--------------------------------------------------------
+REQUIREMENTS:
+  - Python 3.10 or higher
+  - Git
+  - Windows, Mac, or Linux
+  (FFmpeg + AI models install automatically via setup.py)
+--------------------------------------------------------
+SUPPORT:
+  Reply to your Gumroad receipt email or open an issue
+  on the GitHub repo.
+========================================================
