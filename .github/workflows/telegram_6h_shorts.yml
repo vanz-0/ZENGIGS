@@ -60,6 +60,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FREELLMAPI_KEY: ${{ secrets.FREELLMAPI_KEY }}
         run: |
           python execution/tg_cloud_shorts_runner.py
 
