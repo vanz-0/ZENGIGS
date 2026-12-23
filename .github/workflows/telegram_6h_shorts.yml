@@ -1,0 +1,73 @@
+name: 6h Telegram Shorts Cloud Runner (1 Week)
+
+on:
+  schedule:
+    # Fires every 6 hours (00:00, 06:00, 12:00, 18:00 UTC) even when laptop is off
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  run-telegram-shorts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check 1-week expiration window (stops after 2026-12-30)
+        id: window
+        run: |
+          if [ "$(date -u +%Y%m%d)" -gt "20261230" ]; then
+            echo "expired=true" >> $GITHUB_OUTPUT
+            echo "1-week schedule window completed."
+          else
+            echo "expired=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Checkout ZENGIGS
+        if: steps.window.outputs.expired == 'false'
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        if: steps.window.outputs.expired == 'false'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg & Python deps
+        if: steps.window.outputs.expired == 'false'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q requests python-dotenv pillow yt-dlp
+
+      - name: Restore Telegram offset & cookies if provided
+        if: steps.window.outputs.expired == 'false'
+        env:
+          YT_COOKIES_TXT: ${{ secrets.YT_COOKIES_TXT }}
+        run: |
+          mkdir -p .tmp/tg_cloud_runner
+          if [ -n "$YT_COOKIES_TXT" ]; then
+            printf '%s' "$YT_COOKIES_TXT" > cookies.txt
+          fi
+
+      - name: Restore last Telegram update offset
+        if: steps.window.outputs.expired == 'false'
+        uses: actions/cache@v4
+        with:
+          path: .tmp/tg_cloud_runner/last_update_id.txt
+          key: tg-offset-${{ github.run_id }}
+          restore-keys: tg-offset-
+
+      - name: Poll Telegram & Render Shorts
+        if: steps.window.outputs.expired == 'false'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python execution/tg_cloud_shorts_runner.py
+
+      - name: Upload rendered Shorts artifacts
+        if: steps.window.outputs.expired == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: telegram-shorts-${{ github.run_number }}
+          path: output/tg_cloud_shorts/*.mp4
+          if-no-files-found: ignore
+          retention-days: 7

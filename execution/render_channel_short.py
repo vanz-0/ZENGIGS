@@ -19,6 +19,33 @@ ZONE_Y = {
 }
 
 
+def _resolve_font(win_path: str, linux_fallbacks: list[str]) -> str:
+    for p in [win_path, *linux_fallbacks]:
+        if Path(p).exists():
+            return p
+    return win_path
+
+
+BOLD_FONT = _resolve_font(
+    r"C:\Windows\Fonts\segoeuib.ttf",
+    [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    ],
+)
+IMPACT_FONT = _resolve_font(
+    r"C:\Windows\Fonts\impact.ttf",
+    [BOLD_FONT],
+)
+EMOJI_FONT = _resolve_font(
+    r"C:\Windows\Fonts\seguiemj.ttf",
+    [
+        "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf",
+        BOLD_FONT,
+    ],
+)
+
+
 def create_header_png(
     out_png: Path,
     title: str,
@@ -34,9 +61,7 @@ def create_header_png(
     """
     w, h = 1080, 135
     if header_style == "neon":
-        font_path = r"C:\Windows\Fonts\impact.ttf"
-        if not Path(font_path).exists():
-            font_path = r"C:\Windows\Fonts\segoeuib.ttf"
+        font_path = IMPACT_FONT
         fsize = 64
         scratch = Image.new("RGBA", (10, 10))
         ds = ImageDraw.Draw(scratch)
@@ -56,42 +81,52 @@ def create_header_png(
         Image.alpha_composite(glow, fg).save(out_png)
         return out_png
 
-    # Multicolor transcript-matching header
-    font_path = r"C:\Windows\Fonts\segoeuib.ttf"
+    # Multicolor transcript-matching header (supports optional '\n' for 2-line titles)
+    font_path = BOLD_FONT
     red_set = {x.strip().upper() for x in (red_words or [])}
     orange_set = {x.strip().upper() for x in (orange_words or [])}
-    words = title.strip().split()
+    lines = [ln.strip().split() for ln in title.strip().split("\n") if ln.strip()]
 
     scratch = Image.new("RGBA", (10, 10))
     ds = ImageDraw.Draw(scratch)
-    fsize = 58
-    space_w = 11
-    while fsize > 34:
+    fsize = 46 if len(lines) > 1 else 58
+    min_fsize = 30 if len(lines) > 1 else 34
+    space_w = 10 if len(lines) > 1 else 11
+    line_widths = []
+    while fsize > min_fsize:
         font = ImageFont.truetype(font_path, fsize)
-        total_w = 0
-        for i, tok in enumerate(words):
-            bb = ds.textbbox((0, 0), tok, font=font, stroke_width=6)
-            total_w += (bb[2] - bb[0]) + (space_w if i < len(words) - 1 else 0)
-        if total_w <= max_w:
+        line_widths = []
+        for words in lines:
+            lw = 0
+            for i, tok in enumerate(words):
+                bb = ds.textbbox((0, 0), tok, font=font, stroke_width=6)
+                lw += (bb[2] - bb[0]) + (space_w if i < len(words) - 1 else 0)
+            line_widths.append(lw)
+        if max(line_widths, default=0) <= max_w:
             break
         fsize -= 4
 
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    cur_x = (w - total_w) // 2
-    for tok in words:
-        clean = tok.upper().strip(".,!?")
-        if clean in red_set:
-            fill = (255, 48, 48, 255)      # Red keyword
-        elif clean in orange_set:
-            fill = (255, 162, 36, 255)     # Orange accent
-        else:
-            fill = (255, 255, 255, 255)    # Crisp white
-        bb = ds.textbbox((0, 0), tok, font=font, stroke_width=6)
-        tw, th = bb[2] - bb[0], bb[3] - bb[1]
-        ty = (h - th) // 2 - bb[1]
-        draw.text((cur_x - bb[0], ty), tok, font=font, fill=fill, stroke_width=6, stroke_fill=(0, 0, 0, 255))
-        cur_x += tw + space_w
+    line_h = fsize + 12
+    total_block_h = len(lines) * line_h
+    start_y = (h - total_block_h) // 2
+
+    for li, words in enumerate(lines):
+        cur_x = (w - line_widths[li]) // 2
+        row_y = start_y + li * line_h
+        for tok in words:
+            clean = tok.upper().strip(".,!?")
+            if clean in red_set:
+                fill = (255, 48, 48, 255)      # Red keyword
+            elif clean in orange_set:
+                fill = (255, 162, 36, 255)     # Orange accent
+            else:
+                fill = (255, 255, 255, 255)    # Crisp white
+            bb = ds.textbbox((0, 0), tok, font=font, stroke_width=6)
+            tw = bb[2] - bb[0]
+            draw.text((cur_x - bb[0], row_y - bb[1]), tok, font=font, fill=fill, stroke_width=6, stroke_fill=(0, 0, 0, 255))
+            cur_x += tw + space_w
 
     img.save(out_png)
     return out_png
@@ -105,8 +140,8 @@ def create_caption_png(
     font_size: int = 58,
 ) -> Path:
     """Render word-by-word yellow-accented caption with thick black outline and color emoji."""
-    font_path = r"C:\Windows\Fonts\segoeuib.ttf"
-    emoji_font_path = r"C:\Windows\Fonts\seguiemj.ttf"
+    font_path = BOLD_FONT
+    emoji_font_path = EMOJI_FONT
     f_text = ImageFont.truetype(font_path, font_size)
     f_emoji = ImageFont.truetype(emoji_font_path, font_size)
 
